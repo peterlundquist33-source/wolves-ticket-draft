@@ -1,11 +1,12 @@
 rules_version = '2';
 
 // Firestore rules for the shared rizzlers-pickems project: wolves draft, wedding to-dos,
-// cousins christmas potluck, pick'em, Players League "Beat the Board".
+// cousins christmas potluck, pick'em, Players League "Beat the Board", Chabels
+// Dynasty "Dynasty Roulette" leaderboard.
 //
-// This site shares the Rizzlers Pick'ems Firebase project, so these rules are the
-// pick'em rules plus one collection. No user accounts, same trust model: anyone with
-// the site can write, so the rules only constrain SHAPE and SIZE of what's written.
+// This project serves five sites' worth of collections. No user accounts, same
+// trust model everywhere: anyone with the site can write, so the rules only
+// constrain SHAPE and SIZE of what's written.
 //
 // Deploy: Firebase console -> Firestore Database -> Rules -> paste -> Publish.
 // (Keep the pick'em blocks; they're copied here verbatim so nothing breaks.)
@@ -117,6 +118,28 @@ service cloud.firestore {
                    && id == request.resource.data.week + '-' + request.resource.data.owner
                    && request.time.toMillis() < boardLock(request.resource.data.week);
       allow delete: if false;
+    }
+
+    // ---- Chabels Dynasty "Dynasty Roulette" leaderboard ------------------------
+    // One doc per finished game, auto-id (never keyed, never updated/deleted) —
+    // every completed game writes, ranking is purely a live top-N query. name is
+    // free text the player typed (escaped client-side for display, capped here).
+    // score is the real "total weekly value" number used for ranking; grade is
+    // the letter shown alongside it, same six values roulette.js's letterGrade()
+    // can produce. ts is the server timestamp set at write time.
+    match /roulette-leaderboard/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['name', 'score', 'grade', 'ts'])
+                   && request.resource.data.keys().hasAll(['name', 'score', 'grade', 'ts'])
+                   && request.resource.data.name is string
+                   && request.resource.data.name.size() > 0
+                   && request.resource.data.name.size() <= 40
+                   && request.resource.data.score is number
+                   && request.resource.data.score >= 0
+                   && request.resource.data.score <= 1000
+                   && request.resource.data.grade in ['S', 'A', 'B', 'C', 'D', 'F']
+                   && request.resource.data.ts is timestamp;
+      allow update, delete: if false;
     }
 
     // ---- Rizzlers Pick'ems (unchanged) ---------------------------------------
