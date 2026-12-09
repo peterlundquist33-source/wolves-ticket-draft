@@ -126,11 +126,13 @@ service cloud.firestore {
     // free text the player typed (escaped client-side for display, capped here).
     // score is the real "total weekly value" number used for ranking; grade is
     // the letter shown alongside it, same six values roulette.js's letterGrade()
-    // can produce. ts is the server timestamp set at write time.
+    // can produce. ts is the server timestamp set at write time. lineup is the
+    // ten "SLOT: Player" strings from that run, shown when a leaderboard row is
+    // clicked.
     match /roulette-leaderboard/{id} {
       allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(['name', 'score', 'grade', 'ts'])
-                   && request.resource.data.keys().hasAll(['name', 'score', 'grade', 'ts'])
+      allow create: if request.resource.data.keys().hasOnly(['name', 'score', 'grade', 'lineup', 'ts'])
+                   && request.resource.data.keys().hasAll(['name', 'score', 'grade', 'lineup', 'ts'])
                    && request.resource.data.name is string
                    && request.resource.data.name.size() > 0
                    && request.resource.data.name.size() <= 40
@@ -138,6 +140,8 @@ service cloud.firestore {
                    && request.resource.data.score >= 0
                    && request.resource.data.score <= 1000
                    && request.resource.data.grade in ['S', 'A', 'B', 'C', 'D', 'F']
+                   && request.resource.data.lineup is list
+                   && request.resource.data.lineup.size() <= 10
                    && request.resource.data.ts is timestamp;
       allow update, delete: if false;
     }
